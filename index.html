@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCP 48V Supply Chain Analysis (EN/ZH)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts: Inter for EN, Noto Sans SC for ZH -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Palette & Styles -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans SC', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0B1120',   /* Deep Navy */
+                        secondary: '#1E293B', /* Slate */
+                        accent: '#3B82F6',    /* Electric Blue */
+                        accentLight: '#60A5FA',
+                        highlight: '#EFF6FF', /* Pale Blue */
+                        textMain: '#1e293b',
+                        textLight: '#94a3b8'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Chart Container Guidelines */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%; 
+            height: 350px; 
+            max-height: 400px;
+            margin: 0 auto;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3B82F6;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2563EB;
+        }
+
+        /* Language Toggle Animation */
+        .lang-btn {
+            transition: all 0.3s ease;
+        }
+        .lang-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Fade effect for text change */
+        .fade-text {
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-textMain font-sans leading-relaxed transition-colors duration-300">
+
+    <!-- LANGUAGE TOGGLE (Floating) -->
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleLanguage()" class="lang-btn bg-white text-primary font-bold py-2 px-6 rounded-full shadow-lg border-2 border-accent flex items-center gap-2">
+            <span class="text-xl">🌐</span>
+            <span id="lang-display">EN / 中文</span>
+        </button>
+    </div>
+
+    <!-- HERO SECTION -->
+    <header class="bg-primary text-white pt-16 pb-16 px-4 sm:px-8 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 right-0 opacity-10 text-[150px] md:text-[200px] font-bold leading-none select-none pointer-events-none text-accent">48V</div>
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="inline-block bg-accent px-3 py-1 rounded-full text-xs font-bold tracking-wider mb-4 uppercase" data-key="hero_tag">
+                Industry Analysis
+            </div>
+            <h1 class="text-3xl md:text-5xl lg:text-6xl font-extrabold mb-4 tracking-tight fade-text">
+                <span data-key="hero_title_main">OCP 48V Supply Chain</span> 
+                <span class="text-accentLight block md:inline" data-key="hero_title_sub">& OEM Integration</span>
+            </h1>
+            <p class="text-lg md:text-xl text-gray-300 max-w-3xl fade-text" data-key="hero_desc">
+                Deconstructing the Open Compute Project (OCP) ecosystem. A deep dive into Rack, Power, and Cooling architectures for OEMs targeting the next generation of AI and Hyperscale infrastructure.
+            </p>
+        </div>
+    </header>
+
+    <!-- MAIN GRID CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-8 py-12 space-y-16">
+
+        <!-- SECTION 1: MARKET CONTEXT -->
+        <section>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+                <div class="md:col-span-1">
+                    <h2 class="text-2xl font-bold text-primary mb-3 border-l-4 border-accent pl-4 fade-text" data-key="market_title">
+                        The Shift to ORV3
+                    </h2>
+                    <p class="text-gray-600 mb-6 fade-text" data-key="market_desc">
+                        The industry is rapidly pivoting from 12V legacy architectures to the 48V Open Rack V3 (ORV3) standard. This transition is driven by the power density requirements of modern GPUs and AI accelerators.
+                    </p>
+                    <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-accent">
+                        <div class="text-4xl font-bold text-primary">33kW</div>
+                        <div class="text-sm font-semibold text-gray-500 uppercase tracking-wide mt-1" data-key="power_shelf_std">Power Shelf Standard</div>
+                        <p class="text-xs text-gray-400 mt-2" data-key="delta_integration">Integrating Delta electronics for high-density delivery.</p>
+                    </div>
+                </div>
+                
+                <div class="md:col-span-2 bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4 fade-text" data-key="chart_market_title">Projected OCP & 48V Adoption Rate</h3>
+                    <div class="chart-container">
+                        <canvas id="marketChart"></canvas>
+                    </div>
+                    <p class="text-xs text-center text-gray-400 mt-3" data-key="chart_source">Source: Industry Aggregated Projections</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: SUPPLY CHAIN ECOSYSTEM MAP -->
+        <section class="bg-secondary rounded-2xl p-8 text-white relative overflow-hidden">
+            <!-- Background Decoration -->
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-accent to-purple-500"></div>
+            
+            <div class="mb-10 text-center">
+                <h2 class="text-3xl font-bold mb-2 fade-text" data-key="eco_title">The Integrated Ecosystem</h2>
+                <p class="text-gray-400 max-w-2xl mx-auto fade-text" data-key="eco_desc">
+                    Mapping the critical relationships between component manufacturers and system integrators. Based on the "DCDeepTech" core engineering model.
+                </p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6 justify-center items-stretch relative">
+                
+                <!-- Tier 1 -->
+                <div class="flex-1 bg-primary/50 border border-gray-700 p-6 rounded-xl relative group hover:border-accent transition-colors">
+                    <div class="absolute -top-3 left-6 bg-accent text-xs font-bold px-2 py-1 rounded" data-key="tier1_label">TIER 1: Strategic Components</div>
+                    <ul class="space-y-4 mt-2">
+                        <li class="flex items-center space-x-3">
+                            <span class="text-2xl">🏗️</span>
+                            <div>
+                                <div class="font-bold text-white">Cheval / OCP</div>
+                                <div class="text-xs text-gray-400" data-key="cheval_desc">Mechanical Frames & Rails</div>
+                            </div>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <span class="text-2xl">⚡</span>
+                            <div>
+                                <div class="font-bold text-white">Delta Electronics</div>
+                                <div class="text-xs text-gray-400" data-key="delta_desc">33kW Power Shelves</div>
+                            </div>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <span class="text-2xl">📡</span>
+                            <div>
+                                <div class="font-bold text-white">Murata</div>
+                                <div class="text-xs text-gray-400" data-key="murata_desc">RMU Telemetry & Sensing</div>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="hidden md:block absolute top-1/2 -right-3 w-6 h-0.5 bg-gray-600"></div>
+                </div>
+
+                <!-- Tier 2 -->
+                <div class="flex-1 bg-gradient-to-br from-accent to-blue-700 p-6 rounded-xl shadow-2xl z-10 transform md:scale-105 border-2 border-white/20">
+                    <div class="absolute -top-3 left-6 bg-white text-accent text-xs font-bold px-2 py-1 rounded" data-key="tier2_label">TIER 2: Core Engineering</div>
+                    <div class="text-center mb-4">
+                        <div class="text-4xl mb-2">⚙️</div>
+                        <h3 class="text-xl font-bold" data-key="sys_integration">System Integration</h3>
+                        <p class="text-xs text-blue-100 opacity-80" data-key="value_add">The "Value Add" Layer</p>
+                    </div>
+                    <div class="space-y-2 text-sm text-blue-50">
+                        <div class="bg-white/10 p-2 rounded flex justify-between">
+                            <span data-key="eng_emi">EMI Shielding</span> <span class="opacity-70">➔</span>
+                        </div>
+                        <div class="bg-white/10 p-2 rounded flex justify-between">
+                            <span data-key="eng_busbar">48V Busbar Design</span> <span class="opacity-70">➔</span>
+                        </div>
+                        <div class="bg-white/10 p-2 rounded flex justify-between">
+                            <span data-key="eng_cfd">CFD Simulation</span> <span class="opacity-70">➔</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tier 3 -->
+                <div class="flex-1 bg-primary/50 border border-gray-700 p-6 rounded-xl relative group hover:border-accent transition-colors">
+                     <div class="hidden md:block absolute top-1/2 -left-3 w-6 h-0.5 bg-gray-600"></div>
+                    
+                    <div class="absolute -top-3 left-6 bg-green-500 text-xs font-bold px-2 py-1 rounded text-primary" data-key="tier3_label">TIER 3: OEM Deliverables</div>
+                    <ul class="space-y-4 mt-2">
+                        <li class="flex items-center space-x-3">
+                            <span class="text-2xl">🖥️</span>
+                            <div>
+                                <div class="font-bold text-white" data-key="l10_title">L10 Integration</div>
+                                <div class="text-xs text-gray-400" data-key="l10_desc">Rack + Power + Thermal</div>
+                            </div>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <span class="text-2xl">🔌</span>
+                            <div>
+                                <div class="font-bold text-white" data-key="l11_title">L11 Assembly</div>
+                                <div class="text-xs text-gray-400" data-key="l11_desc">System Level + Testing</div>
+                            </div>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <span class="text-2xl">🧩</span>
+                            <div>
+                                <div class="font-bold text-white" data-key="custom_title">Customization</div>
+                                <div class="text-xs text-gray-400" data-key="custom_desc">Blind Mate Backplanes</div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: TECHNICAL DEEP DIVE -->
+        <section>
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-primary fade-text" data-key="core_cap_title">Core Capabilities Analysis</h2>
+                <p class="text-gray-500 mt-2 fade-text" data-key="core_cap_desc">Technical breakdown of the three pillars of OCP infrastructure.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                
+                <!-- CARD 1: RACK -->
+                <div class="bg-white rounded-xl shadow-lg border-b-4 border-accent overflow-hidden hover:shadow-xl transition-shadow">
+                    <div class="bg-gray-100 p-4 flex items-center justify-between">
+                        <h3 class="font-bold text-lg text-primary" data-key="rack_card_title">Rack Integration</h3>
+                        <span class="text-2xl">⚏</span>
+                    </div>
+                    <div class="p-6">
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <span class="text-accent mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="rack_pt1"><strong>Standard:</strong> Based on Cheval/OCP Open Rack v3 (ORV3) mechanics.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-accent mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="rack_pt2"><strong>Dimensions:</strong> 21-inch form factor optimizing compute density.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-accent mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="rack_pt3"><strong>Integration:</strong> L10 Level. Slide rails & blind-mate tolerance.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- CARD 2: POWER -->
+                <div class="bg-white rounded-xl shadow-lg border-b-4 border-red-500 overflow-hidden hover:shadow-xl transition-shadow">
+                    <div class="bg-gray-100 p-4 flex items-center justify-between">
+                        <h3 class="font-bold text-lg text-primary" data-key="power_card_title">Power Systems</h3>
+                        <span class="text-2xl">⚡</span>
+                    </div>
+                    <div class="p-6">
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <span class="text-red-500 mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="power_pt1"><strong>Core Unit:</strong> Deep integration with Delta 33kW Power Shelf.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-red-500 mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="power_pt2"><strong>EMI Control:</strong> Solves 48V Busbar & high-speed signal interference.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-red-500 mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="power_pt3"><strong>Telemetry:</strong> Murata RMU remote monitoring unit integration.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- CARD 3: COOLING -->
+                <div class="bg-white rounded-xl shadow-lg border-b-4 border-blue-400 overflow-hidden hover:shadow-xl transition-shadow">
+                    <div class="bg-gray-100 p-4 flex items-center justify-between">
+                        <h3 class="font-bold text-lg text-primary" data-key="cool_card_title">Thermal Mgmt</h3>
+                        <span class="text-2xl">❄️</span>
+                    </div>
+                    <div class="p-6">
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <span class="text-blue-400 mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="cool_pt1"><strong>Optimization:</strong> 3M TwinAx aerodynamic airflow properties.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-blue-400 mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="cool_pt2"><strong>Simulation:</strong> CFD used for wind tunnel & manifold design.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-blue-400 mr-2 font-bold">•</span>
+                                <span class="text-sm text-gray-600" data-key="cool_pt3"><strong>Liquid Cooling:</strong> Blind-mate liquid manifold interface design.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 4: EFFICIENCY ANALYSIS -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div class="order-2 lg:order-1 chart-container">
+                 <canvas id="efficiencyChart"></canvas>
+            </div>
+            <div class="order-1 lg:order-2">
+                <h2 class="text-2xl font-bold text-primary mb-4 fade-text" data-key="why_48v_title">Why 48V? The Efficiency Imperative</h2>
+                <p class="text-gray-600 mb-6 fade-text" data-key="why_48v_desc">
+                    As rack power densities approach 30kW, traditional 12V distribution becomes inefficient. The move to 48V reduces current by a factor of 4, reducing resistive losses (I²R) by a factor of 16.
+                </p>
+                <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-accent">
+                    <h4 class="font-bold text-primary text-sm mb-1 fade-text" data-key="challenge_title">Key Engineering Challenge Solved</h4>
+                    <p class="text-xs text-gray-600 fade-text" data-key="challenge_desc">
+                        While 48V improves efficiency, it introduces EMI (Electromagnetic Interference) risks. The supply chain focuses on "Busbar Avoidance Design" to mitigate this.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: OEM ENGAGEMENT PROCESS -->
+        <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+            <h2 class="text-2xl font-bold text-primary mb-8 text-center fade-text" data-key="oem_workflow_title">OEM Engagement Workflow</h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- Step 1 -->
+                <div class="relative p-4 border rounded-lg bg-gray-50 text-center group hover:bg-white hover:shadow-md transition-all">
+                    <div class="text-3xl mb-2">📐</div>
+                    <h4 class="font-bold text-sm text-primary mb-1 fade-text" data-key="step1_title">1. Adaptation</h4>
+                    <p class="text-xs text-gray-500 fade-text" data-key="step1_desc">ORV3 mechanical structure fitting and customization.</p>
+                    <div class="hidden md:block absolute top-1/2 -right-3 text-gray-300 font-bold transform -translate-y-1/2">→</div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="relative p-4 border rounded-lg bg-gray-50 text-center group hover:bg-white hover:shadow-md transition-all">
+                    <div class="text-3xl mb-2">🧪</div>
+                    <h4 class="font-bold text-sm text-primary mb-1 fade-text" data-key="step2_title">2. Simulation</h4>
+                    <p class="text-xs text-gray-500 fade-text" data-key="step2_desc">CFD Thermal modeling & Signal EMI analysis.</p>
+                    <div class="hidden md:block absolute top-1/2 -right-3 text-gray-300 font-bold transform -translate-y-1/2">→</div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="relative p-4 border rounded-lg bg-gray-50 text-center group hover:bg-white hover:shadow-md transition-all">
+                    <div class="text-3xl mb-2">🔌</div>
+                    <h4 class="font-bold text-sm text-primary mb-1 fade-text" data-key="step3_title">3. Integration</h4>
+                    <p class="text-xs text-gray-500 fade-text" data-key="step3_desc">Blind-mate Manifolds & Power Shelf installation.</p>
+                    <div class="hidden md:block absolute top-1/2 -right-3 text-gray-300 font-bold transform -translate-y-1/2">→</div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="relative p-4 border rounded-lg bg-indigo-50 text-center group hover:bg-white hover:shadow-md transition-all border-indigo-100">
+                    <div class="text-3xl mb-2">📦</div>
+                    <h4 class="font-bold text-indigo-900 text-sm mb-1 fade-text" data-key="step4_title">4. L10/L11 Delivery</h4>
+                    <p class="text-xs text-indigo-700 fade-text" data-key="step4_desc">Full rack assembly ready for datacenter deployment.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-primary text-gray-400 py-8 text-center text-sm">
+        <p data-key="footer_text">&copy; 2023 OCP Ecosystem Analysis. Based on DCDeepTech Core Engineering Capabilities.</p>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- TRANSLATION DATA ---
+        const content = {
+            en: {
+                hero_tag: "Industry Analysis",
+                hero_title_main: "OCP 48V Supply Chain",
+                hero_title_sub: "& OEM Integration",
+                hero_desc: "Deconstructing the Open Compute Project (OCP) ecosystem. A deep dive into Rack, Power, and Cooling architectures for OEMs targeting the next generation of AI and Hyperscale infrastructure.",
+                market_title: "The Shift to ORV3",
+                market_desc: "The industry is rapidly pivoting from 12V legacy architectures to the 48V Open Rack V3 (ORV3) standard. This transition is driven by the power density requirements of modern GPUs and AI accelerators.",
+                power_shelf_std: "Power Shelf Standard",
+                delta_integration: "Integrating Delta electronics for high-density delivery.",
+                chart_market_title: "Projected OCP & 48V Adoption Rate",
+                chart_source: "Source: Industry Aggregated Projections",
+                eco_title: "The Integrated Ecosystem",
+                eco_desc: "Mapping the critical relationships between component manufacturers and system integrators. Based on the 'DCDeepTech' core engineering model.",
+                tier1_label: "TIER 1: Strategic Components",
+                cheval_desc: "Mechanical Frames & Rails",
+                delta_desc: "33kW Power Shelves",
+                murata_desc: "RMU Telemetry & Sensing",
+                tier2_label: "TIER 2: Core Engineering",
+                sys_integration: "System Integration",
+                value_add: "The 'Value Add' Layer",
+                eng_emi: "EMI Shielding",
+                eng_busbar: "48V Busbar Design",
+                eng_cfd: "CFD Simulation",
+                tier3_label: "TIER 3: OEM Deliverables",
+                l10_title: "L10 Integration",
+                l10_desc: "Rack + Power + Thermal",
+                l11_title: "L11 Assembly",
+                l11_desc: "System Level + Testing",
+                custom_title: "Customization",
+                custom_desc: "Blind Mate Backplanes",
+                core_cap_title: "Core Capabilities Analysis",
+                core_cap_desc: "Technical breakdown of the three pillars of OCP infrastructure.",
+                rack_card_title: "Rack Integration",
+                rack_pt1: "<strong>Standard:</strong> Based on Cheval/OCP Open Rack v3 (ORV3) mechanics.",
+                rack_pt2: "<strong>Dimensions:</strong> 21-inch form factor optimizing compute density.",
+                rack_pt3: "<strong>Integration:</strong> L10 Level. Slide rails & blind-mate tolerance.",
+                power_card_title: "Power Systems",
+                power_pt1: "<strong>Core Unit:</strong> Deep integration with Delta 33kW Power Shelf.",
+                power_pt2: "<strong>EMI Control:</strong> Solves 48V Busbar & high-speed signal interference.",
+                power_pt3: "<strong>Telemetry:</strong> Murata RMU remote monitoring unit integration.",
+                cool_card_title: "Thermal Mgmt",
+                cool_pt1: "<strong>Optimization:</strong> 3M TwinAx aerodynamic airflow properties.",
+                cool_pt2: "<strong>Simulation:</strong> CFD used for wind tunnel & manifold design.",
+                cool_pt3: "<strong>Liquid Cooling:</strong> Blind-mate liquid manifold interface design.",
+                why_48v_title: "Why 48V? The Efficiency Imperative",
+                why_48v_desc: "As rack power densities approach 30kW, traditional 12V distribution becomes inefficient. The move to 48V reduces current by a factor of 4, reducing resistive losses (I²R) by a factor of 16.",
+                challenge_title: "Key Engineering Challenge Solved",
+                challenge_desc: "While 48V improves efficiency, it introduces EMI (Electromagnetic Interference) risks. The supply chain focuses on 'Busbar Avoidance Design' to mitigate this.",
+                oem_workflow_title: "OEM Engagement Workflow",
+                step1_title: "1. Adaptation",
+                step1_desc: "ORV3 mechanical structure fitting and customization.",
+                step2_title: "2. Simulation",
+                step2_desc: "CFD Thermal modeling & Signal EMI analysis.",
+                step3_title: "3. Integration",
+                step3_desc: "Blind-mate Manifolds & Power Shelf installation.",
+                step4_title: "4. L10/L11 Delivery",
+                step4_desc: "Full rack assembly ready for datacenter deployment.",
+                footer_text: "© 2023 OCP Ecosystem Analysis. Based on DCDeepTech Core Engineering Capabilities."
+            },
+            zh: {
+                hero_tag: "行业深度解析",
+                hero_title_main: "OCP 48V 产业链深度解析",
+                hero_title_sub: "与 OEM 集成策略",
+                hero_desc: "解构开放计算项目 (OCP) 生态系统。为面向下一代 AI 和超大规模基础设施的 OEM 提供机架、电源和散热架构的深度分析。",
+                market_title: "向 ORV3 的转变",
+                market_desc: "行业正迅速从 12V 传统架构转向 48V Open Rack V3 (ORV3) 标准。这一转变主要由现代 GPU 和 AI 加速器的功率密度需求驱动。",
+                power_shelf_std: "Power Shelf 标准",
+                delta_integration: "集成台达电子 (Delta) 实现高密度交付。",
+                chart_market_title: "OCP & 48V 市场采用率预测",
+                chart_source: "数据来源：行业综合预测",
+                eco_title: "集成化供应链生态",
+                eco_desc: "基于 'DCDeepTech' 核心工程能力模型，绘制关键组件制造商与系统集成商之间的关系图谱。",
+                tier1_label: "一级 (TIER 1): 战略组件",
+                cheval_desc: "Cheval 机械框架与滑轨",
+                delta_desc: "Delta 33kW 电源机架",
+                murata_desc: "Murata RMU 遥测与传感",
+                tier2_label: "二级 (TIER 2): 核心工程",
+                sys_integration: "系统集成",
+                value_add: "“增值”层级",
+                eng_emi: "EMI 干扰抑制",
+                eng_busbar: "48V 母排设计",
+                eng_cfd: "CFD 流体仿真",
+                tier3_label: "三级 (TIER 3): OEM 交付",
+                l10_title: "L10 级集成",
+                l10_desc: "机架 + 电源 + 散热",
+                l11_title: "L11 级组装",
+                l11_desc: "系统级组装 + 测试",
+                custom_title: "定制化能力",
+                custom_desc: "背板盲插设计",
+                core_cap_title: "核心工程能力分析",
+                core_cap_desc: "OCP 基础设施三大支柱的技术拆解。",
+                rack_card_title: "机架集成 (Rack)",
+                rack_pt1: "<strong>标准适配:</strong> 基于 Cheval/OCP 框架的 Open Rack v3 (ORV3) 机械结构。",
+                rack_pt2: "<strong>尺寸规格:</strong> 21英寸尺寸设计，优化计算密度。",
+                rack_pt3: "<strong>系统组装:</strong> L10 级集成。熟练掌握滑轨、侧板与盲插背板的公差控制。",
+                power_card_title: "电源系统 (Power)",
+                power_pt1: "<strong>核心单元:</strong> 深度整合 Delta 33kW Power Shelf。",
+                power_pt2: "<strong>EMI 治理:</strong> 解决 48V 大电流母排 (Busbar) 与高速信号线的 EMI 干扰问题。",
+                power_pt3: "<strong>遥测集成:</strong> MURATA RMU 遥测集成与定制化线束提供。",
+                cool_card_title: "热管理 (Cooling)",
+                cool_pt1: "<strong>风道优化:</strong> 利用 3M TwinAx 的空气动力学特性优化风道。",
+                cool_pt2: "<strong>仿真设计:</strong> 风道仿真 (CFD) 与风阻最小化布线。",
+                cool_pt3: "<strong>液冷设计:</strong> 设计盲插式液冷分液管 (Manifold) 接口，适应混合冷却架构。",
+                why_48v_title: "为何选择 48V? 能效的必然选择",
+                why_48v_desc: "随着机架功率密度接近 30kW，传统的 12V 配电因巨大的电流需求和随之而来的 I²R 损耗而变得低效。转向 48V 可将电流降低 4 倍，将电阻损耗降低 16 倍。",
+                challenge_title: "解决的关键工程挑战",
+                challenge_desc: "虽然 48V 提高了效率，但也带来了高速信号的 EMI（电磁干扰）风险。供应链重点关注“母排避让设计”以缓解此问题。",
+                oem_workflow_title: "OEM 合作流程",
+                step1_title: "1. 适配 (Adaptation)",
+                step1_desc: "ORV3 机械结构适配与定制。",
+                step2_title: "2. 仿真 (Simulation)",
+                step2_desc: "CFD 热模型与信号 EMI 分析。",
+                step3_title: "3. 集成 (Integration)",
+                step3_desc: "盲插分液管与电源机架安装。",
+                step4_title: "4. 交付 (Delivery)",
+                step4_desc: "L10/L11 级系统交付，支持数据中心部署。",
+                footer_text: "© 2023 OCP 生态系统分析。基于 DCDeepTech 核心工程能力。"
+            }
+        };
+
+        // --- CHART DATA FOR BILINGUAL ---
+        const chartData = {
+            en: {
+                market: {
+                    labels: ["Legacy 12V Standard", "OCP ORV2", "OCP ORV3 (48V) - Current", "OCP ORV3 (48V) - 2026 Forecast"],
+                    datasetLabel: "Market Share (%)",
+                    title: "Transition to OCP ORV3 Standards",
+                    yAxis: "Adoption %"
+                },
+                efficiency: {
+                    labels: ["10kW Rack", "20kW Rack", "30kW Rack (Current)", "40kW Rack (Future)"],
+                    dataset1: "12V Architecture Loss",
+                    dataset2: "48V Architecture Loss",
+                    title: "Resistive Power Loss Comparison (Arbitrary Units)",
+                    yAxis: "Relative Power Loss (Heat)"
+                }
+            },
+            zh: {
+                market: {
+                    labels: ["传统 12V 标准", "OCP ORV2", "OCP ORV3 (48V) - 现状", "OCP ORV3 (48V) - 2026 预测"],
+                    datasetLabel: "市场份额 (%)",
+                    title: "向 OCP ORV3 标准的过渡",
+                    yAxis: "采用率 %"
+                },
+                efficiency: {
+                    labels: ["10kW 机架", "20kW 机架", "30kW 机架 (现状)", "40kW 机架 (未来)"],
+                    dataset1: "12V 架构损耗",
+                    dataset2: "48V 架构损耗",
+                    title: "电阻功率损耗对比 (任意单位)",
+                    yAxis: "相对功率损耗 (热量)"
+                }
+            }
+        };
+
+        let currentLang = 'en';
+
+        // --- UTILITY: Label Wrapping ---
+        function splitLabel(label) {
+            // Logic: For English, split by words. For Chinese, just use as is or manual split if needed.
+            // Since Chinese is compact, we usually don't need complex splitting logic for these chart labels.
+            if (currentLang === 'zh') return label; 
+
+            if (label.length <= 16) return label;
+            const words = label.split(' ');
+            const lines = [];
+            let currentLine = words[0];
+
+            for (let i = 1; i < words.length; i++) {
+                if ((currentLine + " " + words[i]).length <= 16) {
+                    currentLine += " " + words[i];
+                } else {
+                    lines.push(currentLine);
+                    currentLine = words[i];
+                }
+            }
+            lines.push(currentLine);
+            return lines;
+        }
+
+        // --- CHART INSTANCES ---
+        let marketChartInstance = null;
+        let efficiencyChartInstance = null;
+
+        function initCharts() {
+            // Market Chart
+            const ctxMarket = document.getElementById('marketChart').getContext('2d');
+            marketChartInstance = new Chart(ctxMarket, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '',
+                        data: [45, 20, 15, 65],
+                        backgroundColor: ['#e2e8f0', '#93c5fd', '#3b82f6', '#1e40af'],
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (tooltipItems) => {
+                                    const label = tooltipItems[0].label;
+                                    return Array.isArray(label) ? label.join(' ') : label;
+                                }
+                            }
+                        },
+                        title: { display: true, text: '' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: '' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // Efficiency Chart
+            const ctxEfficiency = document.getElementById('efficiencyChart').getContext('2d');
+            efficiencyChartInstance = new Chart(ctxEfficiency, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '',
+                            data: [10, 40, 90, 160],
+                            borderColor: '#94a3b8',
+                            backgroundColor: '#94a3b8',
+                            borderDash: [5, 5],
+                            tension: 0.3
+                        },
+                        {
+                            label: '',
+                            data: [1, 3, 6, 10],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                title: (tooltipItems) => {
+                                    const label = tooltipItems[0].label;
+                                    return Array.isArray(label) ? label.join(' ') : label;
+                                }
+                            }
+                        },
+                        title: { display: true, text: '' }
+                    },
+                    scales: {
+                        y: { display: true, title: { display: true, text: '' } }
+                    }
+                }
+            });
+        }
+
+        // --- TOGGLE LOGIC ---
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            
+            // 1. Update DOM Text
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if(content[currentLang][key]) {
+                    // Add fade animation class
+                    el.classList.remove('fade-text');
+                    void el.offsetWidth; // trigger reflow
+                    el.classList.add('fade-text');
+                    el.innerHTML = content[currentLang][key];
+                }
+            });
+
+            // 2. Update Charts
+            const cData = chartData[currentLang];
+
+            // Update Market Chart
+            marketChartInstance.data.labels = cData.market.labels.map(splitLabel);
+            marketChartInstance.data.datasets[0].label = cData.market.datasetLabel;
+            marketChartInstance.options.plugins.title.text = cData.market.title;
+            marketChartInstance.options.scales.y.title.text = cData.market.yAxis;
+            marketChartInstance.update();
+
+            // Update Efficiency Chart
+            efficiencyChartInstance.data.labels = cData.efficiency.labels.map(splitLabel);
+            efficiencyChartInstance.data.datasets[0].label = cData.efficiency.dataset1;
+            efficiencyChartInstance.data.datasets[1].label = cData.efficiency.dataset2;
+            efficiencyChartInstance.options.plugins.title.text = cData.efficiency.title;
+            efficiencyChartInstance.options.scales.y.title.text = cData.efficiency.yAxis;
+            efficiencyChartInstance.update();
+
+            // 3. Update Button Text
+            document.getElementById('lang-display').innerText = currentLang === 'en' ? 'EN / 中文' : '中文 / EN';
+            
+            // 4. Update Font Family for Body (Optimization for Chinese characters)
+            if (currentLang === 'zh') {
+                document.body.classList.remove('font-sans'); // default tailwind
+                document.body.style.fontFamily = "'Noto Sans SC', sans-serif";
+            } else {
+                document.body.style.fontFamily = "'Inter', sans-serif";
+            }
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            initCharts();
+            // Load initial state (EN)
+            toggleLanguage(); // Run once to set everything to default logic (though currently default is EN, this ensures charts get populated)
+            // Flip back to EN if toggleLanguage flipped it to ZH first run, or just force specific update:
+            currentLang = 'zh'; // trick to force toggle to EN on first call
+            toggleLanguage(); 
+        };
+
+    </script>
+</body>
+</html>
